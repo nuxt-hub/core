@@ -2,7 +2,7 @@ import { mkdir, writeFile, copyFile } from 'node:fs/promises'
 import { join } from 'pathe'
 import { defu } from 'defu'
 import { addTypeTemplate, addServerImports } from '@nuxt/kit'
-import { resolve, logWhenReady, addWranglerBinding } from '../utils'
+import { resolve, logWhenReady, addWranglerBinding, addNitroStorage } from '../utils'
 
 import type { Nuxt } from '@nuxt/schema'
 import type { HubConfig, ResolvedKVConfig } from '@nuxthub/core'
@@ -93,8 +93,7 @@ export async function setupKV(nuxt: Nuxt, hub: HubConfig, deps: Record<string, s
 
   // Configure production storage
   const { namespaceId: _namespaceId, ...kvStorageConfig } = kvConfig
-  nuxt.options.nitro.storage ||= {}
-  nuxt.options.nitro.storage.kv = defu(nuxt.options.nitro.storage.kv, kvStorageConfig)
+  addNitroStorage(nuxt, 'kv', kvStorageConfig)
 
   const { driver, ...driverOptions } = kvStorageConfig
 
