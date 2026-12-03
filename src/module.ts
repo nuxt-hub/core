@@ -1,6 +1,6 @@
 import { writeFile, readFile, mkdir } from 'node:fs/promises'
 import { defineNuxtModule, logger, addTemplate } from '@nuxt/kit'
-import { join, relative, resolve as resolveFs } from 'pathe'
+import { isAbsolute, join, relative, resolve as resolveFs } from 'pathe'
 import { defu } from 'defu'
 import { findWorkspaceDir, readPackageJSON } from 'pkg-types'
 import { provider } from 'std-env'
@@ -98,7 +98,9 @@ export default defineNuxtModule<ModuleOptions>({
       const gitignorePath = join(workspaceDir, '.gitignore')
       const gitignore = await readFile(gitignorePath, 'utf-8').catch(() => '')
       const relativeDir = relative(workspaceDir, hub.dir)
-      if (!gitignore.includes(relativeDir)) {
+      // A gitignore entry outside the workspace can never match, so skip it
+      const isOutsideWorkspace = relativeDir === '..' || relativeDir.startsWith('../') || isAbsolute(relativeDir)
+      if (!isOutsideWorkspace && !gitignore.includes(relativeDir)) {
         await writeFile(gitignorePath, `${gitignore ? gitignore + '\n' : gitignore}${relativeDir}`, 'utf-8')
       }
     }
