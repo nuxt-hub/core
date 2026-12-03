@@ -140,7 +140,7 @@ describe('buildDatabaseSchema', () => {
     }
   })
 
-  it('skips dts generation when TypeScript 7 is resolved', () => {
+  it('skips dts generation when TypeScript 7 is resolved or TypeScript is missing', () => {
     // The native TypeScript port has no JS compiler API, so `rolldown-plugin-dts`
     // crashes while emitting `.d.ts` files. `.d.mts` types are optional anyway:
     // `hub:db:schema` falls back to `export * from './schema.mjs'` when missing.
@@ -148,6 +148,6 @@ describe('buildDatabaseSchema', () => {
     expect(supportsDtsGeneration('7.0.0-dev.20251223.1')).toBe(false)
     expect(supportsDtsGeneration('6.0.0')).toBe(true)
     expect(supportsDtsGeneration('5.9.3')).toBe(true)
-    expect(supportsDtsGeneration(undefined)).toBe(true)
+    expect(supportsDtsGeneration(undefined)).toBe(false)
   })
 })
