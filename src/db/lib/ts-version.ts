@@ -19,8 +19,9 @@ export function resolveTypescriptVersion() {
  * with `Cannot read properties of undefined (reading 'useCaseSensitiveFileNames')`.
  * The generated `schema.d.mts` is only used as a typing hint for `hub:db:schema`
  * and falls back to `export * from './schema.mjs'` when missing, so skip it
- * entirely when TypeScript 7 is resolved.
+ * entirely when TypeScript 7 is resolved, and when TypeScript is not installed
+ * at all, since `rolldown-plugin-dts` then fails with `Cannot find module 'typescript'`.
  */
 export function supportsDtsGeneration(typescriptVersion?: string) {
-  return !typescriptVersion || Number.parseInt(typescriptVersion.split('.')[0], 10) < 7
+  return !!typescriptVersion && Number.parseInt(typescriptVersion.split('.')[0], 10) < 7
 }
