@@ -217,7 +217,9 @@ export async function setupDatabase(nuxt: Nuxt, hub: HubConfig, deps: Record<str
 
   // Add D1 migrations settings to wrangler.json for Cloudflare deployments
   if (driver === 'd1') {
-    cloudflareHooks.hook('wrangler:config', (config) => {
+    // cloudflareHooks is module-level, so it outlives this Nuxt instance. Without the
+    // unhook, every dev restart adds a hook that keeps the previous instance alive.
+    const unhook = cloudflareHooks.hook('wrangler:config', (config) => {
       const d1Databases = config.d1_databases as {
         binding: string
         database_id?: string
@@ -233,6 +235,7 @@ export async function setupDatabase(nuxt: Nuxt, hub: HubConfig, deps: Record<str
         dbBinding.migrations_dir ||= 'db/migrations/sqlite/'
       }
     })
+    nuxt.hook('close', unhook)
   }
 
   await setupDatabaseClient(nuxt, hub as ResolvedHubConfig)
