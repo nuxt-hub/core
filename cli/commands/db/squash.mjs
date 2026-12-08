@@ -6,7 +6,7 @@ import { join, resolve } from 'pathe'
 import { createDrizzleClient } from '@nuxthub/core/db'
 import { buildDatabaseSchema } from '@nuxthub/core/db/build'
 import { sql } from 'drizzle-orm'
-import { getTsconfigAliases, quoteIdentifier } from '../../utils/db.mjs'
+import { getBuildDir, getTsconfigAliases, quoteIdentifier } from '../../utils/db.mjs'
 
 export default defineCommand({
   meta: {
@@ -55,7 +55,7 @@ export default defineCommand({
     consola.info('Preparing database schema...')
     await execa(execaOptions)`nuxt prepare`
 
-    const hubConfig = JSON.parse(await readFile(join(cwd, '.nuxt/hub/db/config.json'), 'utf-8'))
+    const hubConfig = JSON.parse(await readFile(join(await getBuildDir(cwd), 'hub/db/config.json'), 'utf-8'))
     const migrationsDir = join(hubConfig.db.migrationsDirs?.[0], hubConfig.db.dialect)
 
     if (!migrationsDir) {
@@ -174,13 +174,14 @@ export default defineCommand({
 
     // Build schema and generate fresh migration
     const alias = await getTsconfigAliases(cwd)
-    await buildDatabaseSchema(join(cwd, '.nuxt'), { relativeDir: cwd, alias })
+    const buildDir = await getBuildDir(cwd)
+    await buildDatabaseSchema(buildDir, { relativeDir: cwd, alias })
     consola.info('Generating new migration...')
     const { stderr } = await execa({
       ...execaOptions,
       stdin: 'inherit',
       stdout: 'inherit'
-    })`drizzle-kit generate --config=./.nuxt/hub/db/drizzle.config.ts`
+    })`drizzle-kit generate --config=${join(buildDir, 'hub/db/drizzle.config.ts')}`
 
     if (stderr) {
       consola.error(stderr)

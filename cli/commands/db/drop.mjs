@@ -6,7 +6,7 @@ import { join } from 'pathe'
 import { createDrizzleClient } from '@nuxthub/core/db'
 import { sql } from 'drizzle-orm'
 import { loadDotenv, dotenvArg } from '../../utils/dotenv.mjs'
-import { quoteIdentifier } from '../../utils/db.mjs'
+import { getBuildDir, quoteIdentifier } from '../../utils/db.mjs'
 
 export default defineCommand({
   meta: {
@@ -45,7 +45,7 @@ export default defineCommand({
       preferLocal: true,
       cwd
     })`nuxt prepare`
-    const hubConfig = JSON.parse(await readFile(join(cwd, '.nuxt/hub/db/config.json'), 'utf-8'))
+    const hubConfig = JSON.parse(await readFile(join(await getBuildDir(cwd), 'hub/db/config.json'), 'utf-8'))
     consola.info(`Database: \`${hubConfig.db.dialect}\` with \`${hubConfig.db.driver}\` driver`)
     const url = hubConfig.db.connection?.uri || hubConfig.db.connection?.url
     if (url) consola.debug(`Database connection: \`${url}\``)
