@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'pathe'
+import { loadNuxtConfig } from '@nuxt/kit'
 import { createStorage } from 'unstorage'
 import fsDriver from 'unstorage/drivers/fs'
 
@@ -54,14 +55,28 @@ function resolveWithExtensions(path) {
   return path
 }
 
-export async function getTsconfigAliases(cwd) {
+/**
+ * Resolve the Nuxt build directory, honouring a custom `buildDir` in nuxt.config.
+ * Falls back to `<cwd>/.nuxt` when the config cannot be loaded.
+ */
+export async function getBuildDir(cwd) {
   try {
-    const tsconfig = JSON.parse(await readFile(join(cwd, '.nuxt/tsconfig.json'), 'utf-8'))
+    const config = await loadNuxtConfig({ cwd })
+    return resolve(cwd, config.buildDir || '.nuxt')
+  } catch {
+    return join(cwd, '.nuxt')
+  }
+}
+
+export async function getTsconfigAliases(cwd) {
+  const buildDir = await getBuildDir(cwd)
+  try {
+    const tsconfig = JSON.parse(await readFile(join(buildDir, 'tsconfig.json'), 'utf-8'))
     const paths = tsconfig.compilerOptions?.paths || {}
     const alias = {}
     for (const [key, values] of Object.entries(paths)) {
       const resolvedPath = key.endsWith('/*') ? values[0].replace(/\/\*$/, '') : values[0]
-      alias[key.replace(/\/\*$/, '')] = resolveWithExtensions(resolve(join(cwd, '.nuxt'), resolvedPath))
+      alias[key.replace(/\/\*$/, '')] = resolveWithExtensions(resolve(buildDir, resolvedPath))
     }
     return alias
   } catch {
