@@ -3,6 +3,7 @@ import { joinRelativeURL } from 'ufo'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import { randomUUID } from 'uncrypto'
+import { createError } from 'h3'
 import type { BlobDriver, BlobPutBody } from './types'
 import type { BlobListOptions, BlobListResult, BlobMultipartOptions, BlobMultipartUpload, BlobObject, BlobPutOptions, BlobUploadedPart } from '../../types'
 import { assertValidPathname, getContentType } from '../utils'
@@ -20,6 +21,20 @@ interface BlobMetadata {
 
 const META_EXTENSION = '.$meta.json'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// Names of the driver's own files, which share the directory with blobs:
+// metadata sidecars, multipart upload state (`<pathname>.mpu.<uploadId>.json`) and parts (`.mpu.<uploadId>/`)
+const RESERVED_NAME_RE = /\.\$meta\.json$|\.mpu\.[0-9a-f-]{36}\.json$|^\.mpu\./i
+
+/**
+ * Validate a pathname and reject the driver's own file names, so a blob cannot read or overwrite them.
+ */
+function assertBlobPathname(pathname: string, options?: { allowEmpty?: boolean }): string {
+  assertValidPathname(pathname, options)
+  if (pathname.split(/[/\\]/).some(segment => RESERVED_NAME_RE.test(segment))) {
+    throw createError({ statusCode: 400, message: 'Invalid blob pathname' })
+  }
+  return pathname
+}
 
 export function createDriver(options: FSDriverOptions): BlobDriver<FSDriverOptions> {
   const dir = options.dir
@@ -32,7 +47,7 @@ export function createDriver(options: FSDriverOptions): BlobDriver<FSDriverOptio
   }
 
   const getFullPath = (pathname: string): string => {
-    return join(dir, assertValidPathname(pathname))
+    return join(dir, assertBlobPathname(pathname))
   }
 
   const getMetaPath = (pathname: string): string => {
@@ -66,13 +81,14 @@ export function createDriver(options: FSDriverOptions): BlobDriver<FSDriverOptio
     try {
       const entries = await fsp.readdir(dir, { withFileTypes: true })
       for (const entry of entries) {
+        if (RESERVED_NAME_RE.test(entry.name)) continue
         const fullPath = join(dir, entry.name)
         const relativePath = prefix ? joinRelativeURL(prefix, entry.name) : entry.name
 
         if (entry.isDirectory()) {
           const subFiles = await walkDir(fullPath, relativePath)
           files.push(...subFiles)
-        } else if (!entry.name.endsWith(META_EXTENSION)) {
+        } else {
           files.push(relativePath)
         }
       }
@@ -87,7 +103,7 @@ export function createDriver(options: FSDriverOptions): BlobDriver<FSDriverOptio
     async list(listOptions?: BlobListOptions): Promise<BlobListResult> {
       await ensureBase()
 
-      const prefix = assertValidPathname(listOptions?.prefix || '', { allowEmpty: true })
+      const prefix = assertBlobPathname(listOptions?.prefix || '', { allowEmpty: true })
       const searchDir = prefix ? join(dir, prefix) : dir
 
       let files: string[]
@@ -99,7 +115,7 @@ export function createDriver(options: FSDriverOptions): BlobDriver<FSDriverOptio
           const entries = await fsp.readdir(searchDir, { withFileTypes: true })
           files = []
           for (const entry of entries) {
-            if (entry.name.endsWith(META_EXTENSION)) continue
+            if (RESERVED_NAME_RE.test(entry.name)) continue
             const relativePath = prefix ? joinRelativeURL(prefix, entry.name) : entry.name
             if (entry.isDirectory()) {
               folders.push(joinRelativeURL(relativePath, '/'))
@@ -300,7 +316,7 @@ async function createOrResumeMultipartUpload(
   uploadId: string,
   options?: BlobMultipartOptions
 ): Promise<BlobMultipartUpload> {
-  assertValidPathname(pathname)
+  assertBlobPathname(pathname)
   // Upload IDs are generated with randomUUID(), anything else could escape the storage directory
   if (!UUID_RE.test(uploadId)) {
     throw new Error('Invalid multipart upload ID')

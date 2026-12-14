@@ -378,10 +378,27 @@ describe('Blob', async () => {
       expect(await $fetch('/api/blob/multipart-nuxt-server.txt')).toBe(content)
     })
 
+    it('handleMultipartUpload reads parts without a Content-Length header', async () => {
+      const base = '/api/blob/multipart'
+      const { uploadId } = await $fetch<{ uploadId: string }>(`${base}/create/chunked.txt`, { method: 'POST' })
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('Hello '))
+          controller.enqueue(new TextEncoder().encode('chunked'))
+          controller.close()
+        }
+      })
+      // A stream body is sent with chunked transfer encoding
+      const uploaded = await fetch(url(`${base}/upload/chunked.txt?uploadId=${uploadId}&partNumber=1`), { method: 'PUT', body, duplex: 'half' } as RequestInit)
+      expect(uploaded.status).toBe(200)
+      await $fetch(`${base}/complete/chunked.txt?uploadId=${uploadId}`, { method: 'POST', body: { parts: [await uploaded.json()] } })
+      expect(await $fetch('/api/blob/chunked.txt')).toBe('Hello chunked')
+    })
+
     it('clean up', async () => {
       await $fetch('/api/blob/delete', {
         method: 'POST',
-        body: { pathnames: [pathname, 'multipart-h3.txt', 'multipart-nuxt-server.txt'] }
+        body: { pathnames: [pathname, 'multipart-h3.txt', 'multipart-nuxt-server.txt', 'chunked.txt'] }
       })
     })
   })
@@ -404,6 +421,32 @@ describe('Blob', async () => {
       const error = await $fetch('/api/blob', { method: 'POST', body: form }).catch(error => error)
       expect(error.response?.status).toBeGreaterThanOrEqual(400)
       await expect(fs.access(outside)).rejects.toThrow()
+    })
+
+    it('rejects pathnames that would overwrite another blob metadata', async () => {
+      const upload = (content: string, name: string) => {
+        const form = new FormData()
+        form.append('files', new File([content], name, { type: 'image/png' }))
+        return $fetch('/api/blob', { method: 'POST', query: { ensure: { types: ['image/png'] } }, body: form })
+      }
+      await upload('<script>alert(1)</script>', 'payload.png')
+      for (const name of ['payload.png.$meta.json', `payload.png.mpu.${crypto.randomUUID()}.json`, `.mpu.${crypto.randomUUID()}/0000000001`]) {
+        const error = await upload('{"contentType":"text/html"}', name).catch(error => error)
+        expect(error.response?.status, name).toBeGreaterThanOrEqual(400)
+      }
+      const read = await $fetch('/api/blob/payload.png.$meta.json').catch(error => error)
+      expect(read.response?.status).toBe(400)
+
+      const response = await fetch(url('/api/blob/payload.png'))
+      expect(response.headers.get('content-type')).toBe('image/png')
+      await $fetch('/api/blob/payload.png', { method: 'DELETE' })
+    })
+
+    it('hides multipart uploads in progress from the list', async () => {
+      const { uploadId } = await $fetch<{ uploadId: string }>('/api/blob/multipart/create/in-progress.txt', { method: 'POST' })
+      const { blobs } = await $fetch<BlobListResult>('/api/blob')
+      expect(blobs.map(blob => blob.pathname).filter(pathname => pathname.includes('mpu'))).toEqual([])
+      await $fetch(`/api/blob/multipart/abort/in-progress.txt?uploadId=${uploadId}`, { method: 'DELETE' })
     })
 
     it('keeps special characters in pathnames', async () => {
