@@ -2,7 +2,7 @@ import * as z from 'zod'
 import type { BlobEvent, BlobStorage, BlobListOptions, BlobMultipartOptions, BlobObject, BlobPutOptions, BlobUploadOptions, HandleMPUResponse } from '../types'
 import type { BlobDriver } from './drivers/types'
 import { defu } from 'defu'
-import { assertValidPathname, decodePathname, getContentType, streamToArrayBuffer } from './utils'
+import { assertValidPathname, decodePathname, getContentType } from './utils'
 import { setHeader, createError, assertMethod, readFormData, getValidatedQuery, readValidatedBody, getRequestWebStream, sendNoContent, getHeader, getValidatedRouterParams } from 'h3'
 import type { H3Event } from 'h3'
 import { parse } from 'pathe'
@@ -215,12 +215,11 @@ function createGenericMultipartUploadHandler(blob: BlobStorage) {
       partNumber: z.coerce.number()
     }).parse)
 
-    const contentLength = Number(getHeader(event, 'content-length') || '0')
-
-    const stream = getRequestWebStream(event)!
-    const body = await streamToArrayBuffer(stream, contentLength)
-
+    // Check the upload exists before reading the body
     const mpu = await blob.resumeMultipartUpload(pathname, uploadId)
+
+    // Buffer what the client actually sends, the Content-Length header is not trusted
+    const body = await new Response(getRequestWebStream(event)).arrayBuffer()
 
     try {
       return await mpu.uploadPart(partNumber, body)
