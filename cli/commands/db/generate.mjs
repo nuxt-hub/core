@@ -3,7 +3,7 @@ import { consola } from 'consola'
 import { execa } from 'execa'
 import { join, resolve } from 'pathe'
 import { buildDatabaseSchema } from '@nuxthub/core/db/build'
-import { getTsconfigAliases } from '../../utils/db.mjs'
+import { getBuildDir, getTsconfigAliases } from '../../utils/db.mjs'
 
 export default defineCommand({
   meta: {
@@ -48,7 +48,8 @@ export default defineCommand({
     consola.info('Ensuring database schema is generated...')
     await execa(options)`nuxt prepare`
     const alias = await getTsconfigAliases(cwd)
-    await buildDatabaseSchema(join(options.cwd, '.nuxt'), { relativeDir: cwd, alias })
+    const buildDir = await getBuildDir(cwd)
+    await buildDatabaseSchema(buildDir, { relativeDir: cwd, alias })
     consola.info('Generating database migrations...')
     const { stderr } = await execa({
       ...options,
@@ -56,7 +57,7 @@ export default defineCommand({
       stdout: 'inherit'
     })`drizzle-kit generate ${[
       '--config',
-      './.nuxt/hub/db/drizzle.config.ts',
+      join(buildDir, 'hub/db/drizzle.config.ts'),
       ...(args.custom ? ['--custom'] : []),
       ...(args.name ? ['--name', args.name] : [])
     ]}`
