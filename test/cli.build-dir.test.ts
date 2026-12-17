@@ -1,6 +1,6 @@
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join } from 'pathe'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 // @ts-expect-error plain .mjs CLI helper
 import { getBuildDir, getTsconfigAliases } from '../cli/utils/db.mjs'
