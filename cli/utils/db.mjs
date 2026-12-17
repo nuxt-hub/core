@@ -61,15 +61,15 @@ function resolveWithExtensions(path) {
  */
 export async function getBuildDir(cwd) {
   try {
-    const config = await loadNuxtConfig({ cwd })
+    // The CLI loads env files itself (see --dotenv)
+    const config = await loadNuxtConfig({ cwd, dotenv: false })
     return resolve(cwd, config.buildDir || '.nuxt')
   } catch {
     return join(cwd, '.nuxt')
   }
 }
 
-export async function getTsconfigAliases(cwd) {
-  const buildDir = await getBuildDir(cwd)
+export async function getTsconfigAliases(buildDir) {
   try {
     const tsconfig = JSON.parse(await readFile(join(buildDir, 'tsconfig.json'), 'utf-8'))
     const paths = tsconfig.compilerOptions?.paths || {}

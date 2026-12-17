@@ -47,8 +47,8 @@ export default defineCommand({
     }
     consola.info('Ensuring database schema is generated...')
     await execa(options)`nuxt prepare`
-    const alias = await getTsconfigAliases(cwd)
     const buildDir = await getBuildDir(cwd)
+    const alias = await getTsconfigAliases(buildDir)
     await buildDatabaseSchema(buildDir, { relativeDir: cwd, alias })
     consola.info('Generating database migrations...')
     const { stderr } = await execa({

@@ -55,7 +55,8 @@ export default defineCommand({
     consola.info('Preparing database schema...')
     await execa(execaOptions)`nuxt prepare`
 
-    const hubConfig = JSON.parse(await readFile(join(await getBuildDir(cwd), 'hub/db/config.json'), 'utf-8'))
+    const buildDir = await getBuildDir(cwd)
+    const hubConfig = JSON.parse(await readFile(join(buildDir, 'hub/db/config.json'), 'utf-8'))
     const migrationsDir = join(hubConfig.db.migrationsDirs?.[0], hubConfig.db.dialect)
 
     if (!migrationsDir) {
@@ -173,8 +174,7 @@ export default defineCommand({
     consola.debug('Updated journal file')
 
     // Build schema and generate fresh migration
-    const alias = await getTsconfigAliases(cwd)
-    const buildDir = await getBuildDir(cwd)
+    const alias = await getTsconfigAliases(buildDir)
     await buildDatabaseSchema(buildDir, { relativeDir: cwd, alias })
     consola.info('Generating new migration...')
     const { stderr } = await execa({

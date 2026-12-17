@@ -32,7 +32,7 @@ describe('cli buildDir resolution', () => {
     await writeFile(join(cwd, 'nuxt-build/tsconfig.json'), JSON.stringify({
       compilerOptions: { paths: { '#shared': ['../shared'] } }
     }))
-    const alias = await getTsconfigAliases(cwd)
+    const alias = await getTsconfigAliases(await getBuildDir(cwd))
     expect(alias['#shared']).toBe(join(cwd, 'shared'))
   })
 })
