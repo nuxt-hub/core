@@ -116,7 +116,7 @@ export function useMultipartUpload(
 
         if (errors.length >= maxRetry) {
           cancel()
-          throw new Error('Upload failed')
+          throw new Error('Upload failed', { cause: e })
         }
       }
 

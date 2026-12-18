@@ -9,28 +9,28 @@
     "preview": "nuxi preview"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.3.15",
-    "@iconify-json/simple-icons": "^1.2.70",
-    "@libsql/client": "^0.17.0",
-    "@nuxt/ui": "^4.12.0",
+    "@electric-sql/pglite": "^0.6.3",
+    "@iconify-json/simple-icons": "^1.2.107",
+    "@libsql/client": "^0.18.0",
+    "@nuxt/ui": "^4.13.3",
     "@nuxthub/core": "workspace:*",
-    "@upstash/redis": "^1.36.2",
-    "@vercel/blob": "^2.2.0",
-    "@vueuse/core": "^14.2.1",
-    "@vueuse/nuxt": "^14.2.1",
+    "@upstash/redis": "^1.41.1",
+    "@vercel/blob": "^2.9.0",
+    "@vueuse/core": "^15.1.0",
+    "@vueuse/nuxt": "^15.1.0",
     "aws4fetch": "^1.0.20",
-    "drizzle-kit": "^0.31.9",
-    "drizzle-orm": "^0.45.2",
-    "ioredis": "^5.9.3",
-    "mysql2": "^3.17.1",
-    "nuxt": "4.6.2",
-    "nuxt-auth-utils": "^0.5.28",
-    "postgres": "^3.4.8",
-    "tailwindcss": "^4.1.18",
-    "zod": "^4.2.1"
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "ioredis": "^6.2.0",
+    "mysql2": "^3.27.0",
+    "nuxt": "^4.7.1",
+    "nuxt-auth-utils": "^0.6.5",
+    "postgres": "^4.3.0",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@nuxt/devtools": "latest",
-    "wrangler": "^4.65.0"
+    "@nuxt/devtools": "^4.3.0",
+    "wrangler": "^4.175.0"
   }
 }

@@ -183,7 +183,6 @@ export async function buildDatabaseSchema(buildDir: string, { relativeDir, alias
     tsconfig: false,
     dts: buildTypes
       ? {
-          build: false,
           tsconfig: false,
           // Without these, tsc types every aliased import as `any`. Like Nuxt's tsconfig, a JS file
           // target is tried without its extension first, so tsc finds the `.d.ts` beside it.
@@ -193,7 +192,10 @@ export async function buildDatabaseSchema(buildDir: string, { relativeDir, alias
               [`${key}/*`, [`${path}/*`]]
             ]))
           },
-          newContext: true
+          tsc: {
+            build: false,
+            newContext: true
+          }
         }
       : false,
     plugins: buildTypes ? [collectInputs] : [],

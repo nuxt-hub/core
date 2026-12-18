@@ -727,7 +727,7 @@ export const db: ReturnType<typeof drizzleCore<typeof schema>>
     if (!schemaExists) await writeFile(schemaPath, 'export {}')
     if (!schemaDtsExists) await writeFile(schemaDtsPath, 'export {}')
   } catch (error) {
-    throw new Error(`Failed to create @nuxthub/db package files: ${(error as Error).message}`)
+    throw new Error(`Failed to create @nuxthub/db package files: ${(error as Error).message}`, { cause: error })
   }
 
   // Create hub:db alias to @nuxthub/db for backwards compatibility

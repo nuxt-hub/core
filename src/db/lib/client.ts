@@ -33,7 +33,7 @@ async function createD1HttpClient(accountId: string, databaseId: string, apiToke
 export async function createDrizzleClient(config: ResolvedDatabaseConfig, hubDir: string) {
   const { driver, casing } = config
   let { connection } = config
-  let pkg = ''
+  let pkg: string
   if (driver === 'd1' || driver === 'd1-http') {
     // Get credentials from config or env vars
     const accountId = connection?.accountId || process.env.NUXT_HUB_CLOUDFLARE_ACCOUNT_ID
